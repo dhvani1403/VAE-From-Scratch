@@ -70,7 +70,7 @@ class VAEConfig:
     """Everything that defines one VAE training run."""
     name: str
     d_latent: int = 20
-    hidden: Tuple[int, ...] = (512, 256)
+    hidden: Tuple[int, ...] = (400,)
     beta: float = 1.0
     lr: float = 1e-3
     batch_size: int = 128
