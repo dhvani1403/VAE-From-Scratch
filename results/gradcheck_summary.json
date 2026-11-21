@@ -13,5 +13,6 @@
  "all_below_1e-7": true,
  "full_size_at_h_1e-5_max_rel_error": 2.0359091688799983e-07,
  "full_size_at_h_1e-5_max_abs_error": 1.1286911780206133e-08,
- "seconds": 8.001328945159912
+ "small_vae_min_abs_relu_input": 8.361119535413297e-05,
+ "seconds": 41.96939206123352
 }

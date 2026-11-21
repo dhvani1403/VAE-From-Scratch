@@ -72,3 +72,12 @@ def test_mlp_structure():
     kinds = [type(l).__name__ for l in net.layers]
     assert kinds == ["Dense", "ReLU", "Dense"]
     assert len(net.parameters()) == 4
+
+
+def test_chunked_binarisation_matches_one_draw():
+    """Drawing the uniforms in row chunks consumes the generator exactly like one big draw."""
+    from npvae.data import binarise
+    x = np.random.default_rng(0).random((1234, 20)).astype(np.float32)
+    big = (np.random.default_rng(5).random(x.shape) < x).astype(np.float32)
+    np.testing.assert_array_equal(binarise(x, np.random.default_rng(5), chunk=100), big)
+    np.testing.assert_array_equal(binarise(x, np.random.default_rng(5), np.uint8), big)

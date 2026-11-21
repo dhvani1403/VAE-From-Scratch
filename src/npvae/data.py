@@ -12,7 +12,7 @@ every model is scored on exactly the same bits.
 """
 
 from pathlib import Path
-from typing import Dict
+from typing import Dict, Optional
 
 import numpy as np
 
@@ -37,15 +37,28 @@ def load_mnist(dtype: type = np.float32) -> Dict[str, np.ndarray]:
     }
 
 
-def binarise(x: np.ndarray, rng: np.random.Generator) -> np.ndarray:
-    """Stochastic binarisation: each pixel is 1 with probability equal to its intensity."""
-    return (rng.random(x.shape) < x).astype(x.dtype)
+def binarise(x: np.ndarray, rng: np.random.Generator, out_dtype: Optional[type] = None,
+             chunk: int = 5000) -> np.ndarray:
+    """Stochastic binarisation: each pixel is 1 with probability equal to its intensity.
+
+    The uniform numbers are drawn in row chunks to keep memory low. Drawing
+    rows in order consumes the generator exactly as one big draw would, so the
+    result does not depend on ``chunk``. ``out_dtype`` defaults to x's dtype;
+    uint8 saves memory for the training set.
+    """
+    out = np.empty(x.shape, dtype=out_dtype or x.dtype)
+    for start in range(0, x.shape[0], chunk):
+        block = x[start:start + chunk]
+        out[start:start + chunk] = rng.random(block.shape) < block
+    return out
 
 
 def load_binarised_mnist(dtype: type = np.float32) -> Dict[str, np.ndarray]:
     """MNIST with fixed binarised validation and test sets (training stays greyscale,
-    so the training loop can binarise it either once or afresh every epoch)."""
+    so the training loop can binarise it either once or afresh every epoch).
+    The greyscale validation and test images are dropped to save memory."""
     d = load_mnist(dtype)
-    d["xb_val"] = binarise(d["x_val"], np.random.default_rng(VAL_SEED))
-    d["xb_test"] = binarise(d["x_test"], np.random.default_rng(TEST_SEED))
+    d["xb_val"] = binarise(d.pop("x_val"), np.random.default_rng(VAL_SEED))
+    d["xb_test"] = binarise(d.pop("x_test"), np.random.default_rng(TEST_SEED))
+    d["x_train"] = d["x_train"].copy()      # release the 60k-row base array
     return d

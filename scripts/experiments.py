@@ -31,7 +31,10 @@ sys.path.insert(0, str(ROOT / "src"))
 from npvae.train import RUNS_DIR, VAEConfig  # noqa: E402
 
 E = 30
-EXPERIMENTS = [
+EXPERIMENTS = [   # the slowest runs (strong decoder) are listed first so they start first
+    # posterior collapse from a strong (autoregressive) decoder, with and without warm-up
+    VAEConfig(name="strong_decoder", autoregressive=True, epochs=E),
+    VAEConfig(name="strong_decoder_warmup", autoregressive=True, warmup_epochs=10, epochs=E),
     # latent size (beta = 1); d = 2 and d = 20 are the main models
     VAEConfig(name="latent_10", d_latent=10, epochs=E),
     # beta (latent 20); beta = 1 is main_d20
@@ -41,16 +44,20 @@ EXPERIMENTS = [
     # posterior collapse from a large beta, with and without warm-up
     VAEConfig(name="collapse_beta_8", beta=8.0, epochs=E),
     VAEConfig(name="collapse_beta_8_warmup", beta=8.0, warmup_epochs=10, epochs=E),
-    # posterior collapse from a strong (autoregressive) decoder, with and without warm-up
-    VAEConfig(name="strong_decoder", autoregressive=True, epochs=E),
-    VAEConfig(name="strong_decoder_warmup", autoregressive=True, warmup_epochs=10, epochs=E),
+    # a larger latent space, where some units typically switch off: does warm-up help?
+    VAEConfig(name="latent_50", d_latent=50, epochs=E),
+    VAEConfig(name="latent_50_warmup", d_latent=50, warmup_epochs=10, epochs=E),
+    VAEConfig(name="strong_decoder_d50", d_latent=50, autoregressive=True, epochs=E),
+    VAEConfig(name="strong_decoder_d50_warmup", d_latent=50, autoregressive=True,
+              warmup_epochs=10, epochs=E),
     # learning rate too high
     VAEConfig(name="lr_1e-2", lr=1e-2, epochs=10, record_steps=True),
     VAEConfig(name="lr_1e-1", lr=1e-1, epochs=10, record_steps=True),
 ]
 SUMMARY_RUNS = ["main_d2", "latent_10", "main_d20", "beta_0.5", "beta_2", "beta_4",
                 "collapse_beta_8", "collapse_beta_8_warmup", "strong_decoder",
-                "strong_decoder_warmup", "lr_1e-2", "lr_1e-1"]
+                "strong_decoder_warmup", "latent_50", "latent_50_warmup", "strong_decoder_d50",
+                "strong_decoder_d50_warmup", "lr_1e-2", "lr_1e-1"]
 
 
 def run_one(cfg: VAEConfig) -> str:

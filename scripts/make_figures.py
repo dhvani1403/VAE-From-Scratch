@@ -141,11 +141,17 @@ def training_curves():
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 4))
     a1.plot(ep, h["train_loss"], color=style.BLUE, label="training loss (running mean)")
     a1.plot(ep, h["val_nelbo"], color=style.ORANGE, label="validation −ELBO")
+    if (RUNS_DIR / "v2_longer.json").exists():
+        h2 = run("v2_longer")["history"]
+        a1.plot(ep, h2["train_loss"], color=style.BLUE, ls=":", lw=1.5,
+                label="training loss, static binarisation (v2)")
+        a1.plot(ep, h2["val_nelbo"], color=style.ORANGE, ls=":", lw=1.5,
+                label="validation, static binarisation (v2)")
     a1.set_xlabel("epoch")
     a1.set_ylabel("nats per image")
-    a1.set_ylim(None, 120)
+    a1.set_ylim(98, 120)
     a1.set_title("Negative ELBO, d = 20", loc="left")
-    a1.legend()
+    a1.legend(fontsize=8.5)
     a2.plot(ep, h["val_recon"], color=style.AQUA, label="reconstruction (BCE)")
     a2.plot(ep, h["val_kl"], color=style.VIOLET, label="KL to the prior")
     a2.set_xlabel("epoch")
@@ -164,7 +170,9 @@ def gradcheck_figure():
     worst = main.groupby("check", sort=False).rel_error.max()
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(12, 4.6), gridspec_kw={"width_ratios": [1.25, 1]})
     y = np.arange(len(worst))[::-1]
-    a1.barh(y, worst.values, color=style.BLUE, height=0.6)
+    a1.barh(y, worst.values, color=style.BLUE, height=0.6, zorder=2)
+    a1.grid(axis="y", visible=False)
+    a1.set_axisbelow(True)
     a1.axvline(1e-7, color=style.RED, lw=1.5, ls="--")
     a1.text(1e-7, len(worst) - 0.4, " target 1e-7", color=style.RED, va="center", fontsize=9)
     a1.set_yticks(y)
@@ -244,38 +252,48 @@ def rate_distortion():
 
 
 def collapse():
-    names = [("main_d20", "β = 1 (baseline)", style.BLUE, "-"),
-             ("collapse_beta_8", "β = 8", style.RED, "-"),
-             ("collapse_beta_8_warmup", "β = 8 + warm-up", style.RED, "--"),
-             ("strong_decoder", "strong decoder", style.VIOLET, "-"),
-             ("strong_decoder_warmup", "strong decoder + warm-up", style.VIOLET, "--")]
-    fig, (a1, a2, a3) = plt.subplots(1, 3, figsize=(15, 4.3))
-    for name, label, colour, ls in names:
-        p = RUNS_DIR / f"{name}.json"
-        if not p.exists():
-            continue
-        r = json.loads(p.read_text())
+    runs = {
+        "main_d20": ("d = 20, β = 1 (main)", style.BLUE, "-"),
+        "collapse_beta_8": ("d = 20, β = 8", style.RED, "-"),
+        "collapse_beta_8_warmup": ("d = 20, β = 8 + warm-up", style.RED, "--"),
+        "strong_decoder": ("d = 20, strong decoder", style.VIOLET, "-"),
+        "strong_decoder_warmup": ("d = 20, strong decoder + warm-up", style.VIOLET, "--"),
+        "latent_50": ("d = 50", style.AQUA, "-"),
+        "latent_50_warmup": ("d = 50 + warm-up", style.AQUA, "--"),
+        "strong_decoder_d50": ("d = 50, strong decoder", style.GOLD, "-"),
+        "strong_decoder_d50_warmup": ("d = 50, strong decoder + warm-up", style.GOLD, "--"),
+    }
+    rec = {n: run(n) for n in runs if (RUNS_DIR / f"{n}.json").exists()}
+    fig, (a1, a2, a3) = plt.subplots(1, 3, figsize=(15.5, 4.6))
+    for n, r in rec.items():
+        label, colour, ls = runs[n]
         h = r["history"]
-        ep = np.arange(1, len(h["val_active_units"]) + 1)
-        a1.plot(ep, h["val_active_units"], color=colour, ls=ls, label=label)
-        a2.plot(ep, h["val_kl"], color=colour, ls=ls, label=label)
+        ep = np.arange(1, len(h["val_kl"]) + 1)
+        d = r["config"]["d_latent"]
+        if d == 20:
+            a1.plot(ep, h["val_kl"], color=colour, ls=ls, label=label)
+        a2.plot(ep, np.array(h["val_active_units"]) / d, color=colour, ls=ls, label=label)
         var = np.sort(np.array(r["test"]["unit_variance"]))[::-1]
-        a3.semilogy(np.arange(1, len(var) + 1), np.maximum(var, 1e-8), marker="o", ms=3.5,
-                    color=colour, ls=ls, label=label)
+        a3.semilogy(np.arange(1, d + 1) / d, np.maximum(var, 1e-6), color=colour, ls=ls,
+                    marker="o", ms=2.5, label=label)
+    a1.axvspan(0, 10, color=style.GRID, alpha=0.5, lw=0)
+    a1.text(5, a1.get_ylim()[1] * 0.97, "warm-up\nperiod", ha="center", va="top", fontsize=8.5,
+            color=style.INK_2)
     a1.set_xlabel("epoch")
-    a1.set_ylabel("active units (of 20)")
-    a1.set_ylim(-0.5, 20.5)
-    a1.set_title("Active units, validation", loc="left")
+    a1.set_ylabel("KL term, nats (validation)")
+    a1.set_title("KL to the prior, d = 20", loc="left")
+    a1.legend(fontsize=8)
     a2.set_xlabel("epoch")
-    a2.set_ylabel("KL term (nats)")
-    a2.set_title("KL to the prior, validation", loc="left")
+    a2.set_ylabel("fraction of units active")
+    a2.set_ylim(0, 1.05)
+    a2.set_title("Active units, validation", loc="left")
     a3.axhline(0.01, color=style.INK_2, lw=1, ls=":")
-    a3.text(20, 0.013, "threshold 0.01", ha="right", fontsize=8.5, color=style.INK_2)
-    a3.set_xlabel("latent unit (sorted)")
-    a3.set_ylabel(r"Var$_x$ E[$z_u$ | x]  (test)")
+    a3.text(1.0, 0.0125, "threshold 0.01", ha="right", fontsize=8.5, color=style.INK_2)
+    a3.set_xlabel("latent unit, sorted (as fraction of d)")
+    a3.set_ylabel(r"Var$_x$ E[$z_u$ | x], test set")
     a3.set_title("Per-unit activity after training", loc="left")
-    a3.set_xticks([1, 5, 10, 15, 20])
-    a1.legend(fontsize=8.5)
+    handles, labels = a2.get_legend_handles_labels()
+    a3.legend(handles, labels, fontsize=7.5, loc="lower left")
     fig.tight_layout()
     style.save(fig, "collapse.png")
 

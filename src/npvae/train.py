@@ -112,7 +112,7 @@ def train_vae(cfg: VAEConfig, data: Dict[str, np.ndarray], log: Callable[[str], 
     n = len(x_grey)
     steps_per_epoch = int(np.ceil(n / cfg.batch_size))
     warm_steps = cfg.warmup_epochs * steps_per_epoch
-    x_bin = binarise(x_grey, data_rng)
+    x_bin = binarise(x_grey, data_rng, np.uint8)   # 0/1 as bytes; cast per batch
 
     hist: Dict[str, List] = {k: [] for k in ("train_loss", "train_recon", "train_kl", "beta",
                                              "val_nelbo", "val_recon", "val_kl",
@@ -125,11 +125,11 @@ def train_vae(cfg: VAEConfig, data: Dict[str, np.ndarray], log: Callable[[str], 
     for epoch in range(cfg.epochs):
         t0 = time.time()
         if cfg.dynamic_binarisation and epoch > 0:
-            x_bin = binarise(x_grey, data_rng)
+            x_bin = binarise(x_grey, data_rng, np.uint8)
         perm = data_rng.permutation(n)
         sums = np.zeros(3)
         for start in range(0, n, cfg.batch_size):
-            xb = x_bin[perm[start:start + cfg.batch_size]]
+            xb = x_bin[perm[start:start + cfg.batch_size]].astype(np.float32)
             beta_t = cfg.beta * min(1.0, step / warm_steps) if warm_steps > 0 else cfg.beta
             eps = noise_rng.standard_normal((xb.shape[0], cfg.d_latent), dtype=np.float32)
             with np.errstate(over="ignore", invalid="ignore"):

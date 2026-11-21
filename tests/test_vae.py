@@ -75,3 +75,21 @@ def test_active_units():
     mu = np.concatenate([rng.standard_normal((1000, 3)),          # informative
                          0.01 * rng.standard_normal((1000, 2))], 1)  # nearly constant
     assert active_units(mu) == 3
+
+
+def test_training_is_deterministic():
+    """Two runs with the same seeds give bit-identical parameters."""
+    from npvae.optim import Adam
+
+    def train():
+        rng = np.random.default_rng(0)
+        model = VAE(30, [16], 3, np.random.default_rng(1))
+        x = (rng.random((64, 30)) < 0.4).astype(np.float32)
+        opt = Adam(model.parameters())
+        for _ in range(20):
+            model.loss_and_grads(x, rng.standard_normal((64, 3)).astype(np.float32))
+            opt.step(model.gradients())
+        return model.parameters()
+
+    for a, b in zip(train(), train()):
+        assert np.array_equal(a, b)

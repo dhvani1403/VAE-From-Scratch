@@ -62,6 +62,23 @@ def full_size_rows(rng: np.random.Generator, h: float):
     return rows
 
 
+def min_relu_input(model, x, eps) -> float:
+    """Smallest |input| to any ReLU in the VAE: a step h larger than this can cross a kink."""
+    from npvae.layers import ReLU
+    model.forward(x, eps)
+    smallest = np.inf
+    for seq, inp in ((model.encoder, x), (model.decoder, None)):
+        if inp is None:
+            out = model.encoder.forward(x)
+            d = model.d_latent
+            inp = out[:, :d] + np.exp(0.5 * out[:, d:]) * eps
+        for layer in seq.layers:
+            if isinstance(layer, ReLU):
+                smallest = min(smallest, float(np.abs(inp).min()))
+            inp = layer.forward(inp)
+    return smallest
+
+
 def main() -> int:
     t0 = time.time()
     rows = gc.check_all_layers() + gc.check_loss_terms(h=H) + gc.check_mlp_classifier(h=H)
@@ -104,6 +121,7 @@ def main() -> int:
                "all_below_1e-7": bool((main.rel_error < 1e-7).all()),
                "full_size_at_h_1e-5_max_rel_error": float(side.rel_error.max()),
                "full_size_at_h_1e-5_max_abs_error": float(side.max_abs_error.max()),
+               "small_vae_min_abs_relu_input": min_relu_input(*gc.small_vae_problem(5)),
                "seconds": time.time() - t0}
     (out / "gradcheck_summary.json").write_text(json.dumps(summary, indent=1))
     print("\n".join(lines))
