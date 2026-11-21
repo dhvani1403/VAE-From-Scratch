@@ -1,0 +1,12 @@
+[lr_1e-1] 652,824 parameters
+  epoch   1  train loss   881.09  val -ELBO   213.94 (recon  207.70, KL   6.24)  AU  0  beta 1.00  42.1s
+  epoch   2  train loss   213.79  val -ELBO   211.88 (recon  206.54, KL   5.34)  AU  0  beta 1.00  37.8s
+  epoch   3  train loss   213.57  val -ELBO   211.91 (recon  205.93, KL   5.98)  AU  0  beta 1.00  33.7s
+  epoch   4  train loss   242.86  val -ELBO   216.51 (recon  206.22, KL  10.29)  AU  0  beta 1.00  19.5s
+  epoch   5  train loss   219.58  val -ELBO   217.59 (recon  205.23, KL  12.36)  AU  0  beta 1.00  19.4s
+  epoch   6  train loss   225.87  val -ELBO   220.34 (recon  205.06, KL  15.28)  AU  0  beta 1.00  19.4s
+  epoch   7  train loss   216.10  val -ELBO   212.40 (recon  205.25, KL   7.16)  AU  0  beta 1.00  22.0s
+  epoch   8  train loss 10428580960335124.00  val -ELBO   218.08 (recon  205.16, KL  12.92)  AU  0  beta 1.00  23.8s
+  epoch   9  train loss   219.49  val -ELBO   217.85 (recon  205.07, KL  12.79)  AU  0  beta 1.00  27.6s
+  epoch  10  train loss   223.48  val -ELBO   220.99 (recon  205.26, KL  15.73)  AU  0  beta 1.00  25.2s
+  test -ELBO 221.84 ± 0.47 (recon 206.11, KL 15.73), active units 0/20

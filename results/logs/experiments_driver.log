@@ -1,0 +1,7 @@
+running 10 experiments with 3 processes
+  finished latent_10
+  finished strong_decoder_warmup
+  finished strong_decoder
+  finished beta_0.5
+/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/multiprocessing/resource_tracker.py:216: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

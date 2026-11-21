@@ -1,0 +1,32 @@
+[latent_50_warmup] 688,884 parameters
+  epoch   1  train loss   143.84  val -ELBO   182.88 (recon   88.99, KL  93.88)  AU 50  beta 0.10  21.9s
+  epoch   2  train loss    91.73  val -ELBO   147.69 (recon   73.79, KL  73.90)  AU 50  beta 0.20  22.1s
+  epoch   3  train loss    87.58  val -ELBO   132.76 (recon   68.56, KL  64.20)  AU 50  beta 0.30  22.1s
+  epoch   4  train loss    88.56  val -ELBO   123.78 (recon   67.57, KL  56.21)  AU 50  beta 0.40  16.2s
+  epoch   5  train loss    90.77  val -ELBO   118.10 (recon   66.22, KL  51.88)  AU 50  beta 0.50  18.9s
+  epoch   6  train loss    93.69  val -ELBO   113.89 (recon   67.56, KL  46.32)  AU 50  beta 0.60  15.5s
+  epoch   7  train loss    96.78  val -ELBO   111.49 (recon   68.07, KL  43.42)  AU 50  beta 0.70  14.7s
+  epoch   8  train loss    99.82  val -ELBO   109.89 (recon   69.43, KL  40.46)  AU 50  beta 0.80  14.4s
+  epoch   9  train loss   102.94  val -ELBO   108.57 (recon   71.10, KL  37.47)  AU 50  beta 0.90  14.9s
+  epoch  10  train loss   105.82  val -ELBO   107.87 (recon   71.66, KL  36.20)  AU 50  beta 1.00  16.0s
+  epoch  11  train loss   106.90  val -ELBO   106.85 (recon   72.63, KL  34.21)  AU 50  beta 1.00  18.1s
+  epoch  12  train loss   106.17  val -ELBO   106.45 (recon   71.21, KL  35.24)  AU 49  beta 1.00  16.2s
+  epoch  13  train loss   105.64  val -ELBO   105.79 (recon   72.97, KL  32.82)  AU 49  beta 1.00  23.9s
+  epoch  14  train loss   105.00  val -ELBO   105.20 (recon   70.87, KL  34.33)  AU 49  beta 1.00  26.7s
+  epoch  15  train loss   104.58  val -ELBO   104.65 (recon   70.45, KL  34.21)  AU 49  beta 1.00  29.6s
+  epoch  16  train loss   104.19  val -ELBO   104.50 (recon   71.32, KL  33.18)  AU 47  beta 1.00  21.9s
+  epoch  17  train loss   103.90  val -ELBO   104.03 (recon   70.70, KL  33.33)  AU 47  beta 1.00  24.4s
+  epoch  18  train loss   103.50  val -ELBO   103.63 (recon   70.53, KL  33.10)  AU 47  beta 1.00  20.8s
+  epoch  19  train loss   103.21  val -ELBO   103.38 (recon   70.37, KL  33.01)  AU 47  beta 1.00  18.7s
+  epoch  20  train loss   102.94  val -ELBO   103.04 (recon   70.17, KL  32.87)  AU 47  beta 1.00  17.2s
+  epoch  21  train loss   102.61  val -ELBO   102.83 (recon   69.84, KL  33.00)  AU 46  beta 1.00  20.4s
+  epoch  22  train loss   102.40  val -ELBO   102.85 (recon   69.56, KL  33.28)  AU 45  beta 1.00  18.8s
+  epoch  23  train loss   102.19  val -ELBO   102.55 (recon   70.08, KL  32.46)  AU 44  beta 1.00  15.5s
+  epoch  24  train loss   102.01  val -ELBO   102.34 (recon   70.32, KL  32.03)  AU 43  beta 1.00  19.9s
+  epoch  25  train loss   101.78  val -ELBO   102.11 (recon   69.54, KL  32.58)  AU 42  beta 1.00  19.6s
+  epoch  26  train loss   101.63  val -ELBO   101.92 (recon   69.44, KL  32.48)  AU 42  beta 1.00  21.5s
+  epoch  27  train loss   101.46  val -ELBO   101.96 (recon   69.15, KL  32.81)  AU 42  beta 1.00  27.1s
+  epoch  28  train loss   101.33  val -ELBO   101.73 (recon   69.10, KL  32.63)  AU 42  beta 1.00  38.4s
+  epoch  29  train loss   101.09  val -ELBO   101.49 (recon   69.71, KL  31.78)  AU 42  beta 1.00  39.5s
+  epoch  30  train loss   100.99  val -ELBO   101.54 (recon   69.12, KL  32.43)  AU 41  beta 1.00  32.2s
+  test -ELBO 100.79 ± 0.24 (recon 68.31, KL 32.48), active units 41/50

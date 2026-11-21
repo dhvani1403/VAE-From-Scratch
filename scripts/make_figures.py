@@ -4,7 +4,7 @@ Needs: results/runs/*.json and results/weights/main_d20.npz, main_d2.npz
 (from train_vae.py), plus the outputs of gradcheck.py, torch_crosscheck.py
 and experiments.py.
 
-Produces figures/*.png and results/error_examples.json, results/main_summary.json.
+Produces figures/*.png, results/error_examples.json and results/pixel_baseline.json.
 
 Usage:  python scripts/make_figures.py
 """
@@ -225,21 +225,27 @@ def torch_figure():
 
 def rate_distortion():
     df = pd.read_csv(RESULTS / "experiments.csv").dropna(subset=["test_nelbo"])
-    df = df[~df.strong_decoder.astype(bool)]
+    df = df[~df.strong_decoder.astype(bool) & (df.lr == 1e-3) & (df.warmup_epochs == 0)]
     fig, ax = plt.subplots(figsize=(7, 5))
     kl_max = df.test_kl.max() * 1.15
-    for level in range(90, 220, 10):
+    for level in range(90, 200, 10):
         k = np.linspace(0, kl_max, 50)
         ax.plot(k, level - k, color=style.GRID, lw=1, zorder=0)
-    groups = [("latent size (β = 1)", df[(df.beta == 1) & (df.warmup_epochs == 0)], style.BLUE, "o"),
-              ("β (d = 20)", df[(df.latent == 20) & (df.warmup_epochs == 0)], style.ORANGE, "s")]
+    groups = [("latent size (β = 1)", df[df.beta == 1], style.BLUE, "o"),
+              ("β (d = 20)", df[df.latent == 20], style.ORANGE, "s")]
     for label, g, colour, marker in groups:
         g = g.sort_values("test_kl")
         ax.plot(g.test_kl, g.test_recon, marker=marker, color=colour, label=label, ms=7)
         for _, r in g.iterrows():
-            txt = f"d={r.latent}" if label.startswith("latent") else f"β={r.beta:g}"
+            if r.latent == 20 and r.beta == 1:
+                if label.startswith("latent"):
+                    continue                       # labelled once, by the β series
+                txt = "d=20, β=1 (main)"
+            else:
+                txt = f"d={r.latent}" if label.startswith("latent") else f"β={r.beta:g}"
+            offset = (6, -13) if label.startswith("latent") else (6, 4)
             ax.annotate(txt, (r.test_kl, r.test_recon), textcoords="offset points",
-                        xytext=(6, 4), fontsize=9, color=colour)
+                        xytext=offset, fontsize=9, color=colour)
     ax.set_xlabel("KL term, nats (rate)")
     ax.set_ylabel("reconstruction term, nats (distortion)")
     ax.set_title("Reconstruction vs KL on the test set", loc="left")
@@ -292,30 +298,36 @@ def collapse():
     a3.set_xlabel("latent unit, sorted (as fraction of d)")
     a3.set_ylabel(r"Var$_x$ E[$z_u$ | x], test set")
     a3.set_title("Per-unit activity after training", loc="left")
+    a1.get_legend().remove()
     handles, labels = a2.get_legend_handles_labels()
-    a3.legend(handles, labels, fontsize=7.5, loc="lower left")
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0.13, 1, 1))
+    fig.legend(handles, labels, loc="lower center", ncol=5, fontsize=8.5)
     style.save(fig, "collapse.png")
 
 
 def divergence():
-    fig, ax = plt.subplots(figsize=(8, 4.3))
+    base = json.loads((RESULTS / "pixel_baseline.json").read_text())["test_nll"]
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 4.3))
     for name, label, colour in (("main_d20", "lr = 1e-3 (main model)", style.BLUE),
                                 ("lr_1e-2", "lr = 1e-2", style.ORANGE),
                                 ("lr_1e-1", "lr = 1e-1", style.RED)):
-        r = run(name)
-        loss = np.array(r["step_losses"], dtype=float)
+        loss = np.array(run(name)["step_losses"], dtype=float)[:3910]   # first 10 epochs
         steps = np.arange(1, len(loss) + 1)
-        k = min(len(loss), 3910)
-        ax.plot(steps[:k], loss[:k], color=colour, lw=0.8, alpha=0.9, label=label)
-        if r["diverged_at_step"] is not None:
-            last = np.flatnonzero(np.isfinite(loss))[-1]
-            ax.plot(steps[last], min(loss[last], 1e4), "x", color=colour, ms=10, mew=2)
-    ax.set_yscale("log")
-    ax.set_xlabel("step (batch of 128)")
-    ax.set_ylabel("mini-batch loss (nats, log scale)")
-    ax.set_title("Learning rate too high", loc="left")
-    ax.legend()
+        a1.plot(steps, loss, color=colour, lw=0.8, label=label)
+        smooth = pd.Series(loss).rolling(100, min_periods=1).median()
+        a2.plot(steps, smooth, color=colour, label=label)
+    a1.set_yscale("log")
+    a1.set_xlabel("step (batch of 128)")
+    a1.set_ylabel("mini-batch loss (nats, log scale)")
+    a1.set_title("Every step, first 10 epochs", loc="left")
+    a1.legend()
+    a2.axhline(base, color=style.INK_2, ls=":", lw=1.2)
+    a2.text(3900, base + 3, "one probability per pixel, no z", ha="right", fontsize=8.5,
+            color=style.INK_2)
+    a2.set_ylim(90, 260)
+    a2.set_xlabel("step (batch of 128)")
+    a2.set_ylabel("rolling median of 100 steps (nats)")
+    a2.set_title("Smoothed, linear scale", loc="left")
     fig.tight_layout()
     style.save(fig, "divergence.png")
 
@@ -348,9 +360,21 @@ def error_examples(data):
     (RESULTS / "error_examples.json").write_text(json.dumps(info, indent=1))
 
 
+def pixel_baseline(data):
+    """Baseline that ignores z: one Bernoulli probability per pixel, fitted on the
+    training set (expected value of the binarised pixel = its mean grey level)."""
+    p = np.clip(data["x_train"].mean(axis=0).astype(np.float64), 1e-6, 1 - 1e-6)
+    x = data["xb_test"].astype(np.float64)
+    nll = -(x * np.log(p) + (1 - x) * np.log(1 - p)).sum(axis=1)
+    out = {"test_nll": float(nll.mean()), "test_nll_se": float(nll.std(ddof=1) / np.sqrt(len(nll)))}
+    (RESULTS / "pixel_baseline.json").write_text(json.dumps(out, indent=1))
+    print(f"  independent-pixel baseline: {out['test_nll']:.2f} nats")
+
+
 def main() -> int:
     style.apply()
     data = load_binarised_mnist()
+    pixel_baseline(data)
     for fn in (latent_space, reconstructions, interpolation, error_examples):
         fn(data)
     for fn in (samples, training_curves, gradcheck_figure, torch_figure, rate_distortion,
