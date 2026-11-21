@@ -1,0 +1,17 @@
+{
+ "h_small": 1e-05,
+ "h_full_size": 0.0001,
+ "n_checks": 13,
+ "n_tensors": 61,
+ "n_entries": 2596,
+ "max_rel_error": 2.117492854915338e-08,
+ "worst": [
+  "Full-size MNIST VAE",
+  "enc0.W"
+ ],
+ "max_rel_error_small_problems": 4.035232549314483e-09,
+ "all_below_1e-7": true,
+ "full_size_at_h_1e-5_max_rel_error": 2.0359091688799983e-07,
+ "full_size_at_h_1e-5_max_abs_error": 1.1286911780206133e-08,
+ "seconds": 8.001328945159912
+}
